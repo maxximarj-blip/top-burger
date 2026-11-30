@@ -360,7 +360,7 @@ export function ComandaForm({ aberto, aoFechar, aoSalvar, comanda, dataPadrao }:
         {f.modalidade === 'delivery_proprio' && (
           <Campo rotulo="Entregador">
             <Opcoes nome="Entregador" valor={f.entregador_id} aoMudar={(v) => set('entregador_id', v)}
-              opcoes={cad.entregadores.filter((e) => e.ativo || e.id === f.entregador_id).map((e) => ({ valor: e.id, rotulo: e.nome }))} />
+              opcoes={cad.entregadores.filter((e) => e.ativo || (e.data_inativacao != null && f.data <= e.data_inativacao) || e.id === f.entregador_id).map((e) => ({ valor: e.id, rotulo: e.nome }))} />
           </Campo>
         )}
 

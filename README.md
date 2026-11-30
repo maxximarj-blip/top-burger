@@ -60,6 +60,7 @@ As regras ficam **no banco** (Row Level Security + gatilhos), não só na tela �
    9. `supabase/migrations/20261104000000_pagamento_dividido.sql` (comanda paga com mais de uma forma)
   10. `supabase/migrations/20261109000000_empresas_repasses.sql` (empresas/CNPJs, repasses da franquia, nº de comanda por plataforma, compra paga com mais de uma forma)
   11. `supabase/migrations/20261112000000_dre_insumos_custo.sql` (DRE: insumos cadastrados entram como custo/CMV)
+  12. `supabase/migrations/20261130000000_entregadores_periodos.sql` (entregadores: data de início, inativação com motivo e histórico de períodos)
 3. **Authentication → Sign In / Providers → Email**: **desligue "Allow new users to sign up"**.
    Assim só o admin cria contas. (Pode deixar "Confirm email" ligado.)
 
@@ -118,6 +119,7 @@ npm run dev
 ```
 
 ## Regras de negócio importantes
+- **Entregadores:** cada um tem data de início e, ao inativar, data e motivo da saída. Quem volta abre um novo período; todos ficam no histórico (Configurações → Entregadores → editar). A comanda só aceita o entregador em data dentro de um período em que ele estava ativo.
 - **Vários CNPJs:** toda receita e despesa pertence a uma empresa. Comandas e caixa são da loja com comandas (Top Burguer). Compras, despesas do caixa, despesas manuais do DRE e repasses escolhem o CNPJ; na leitura de nota XML o CNPJ vem do destinatário. O DRE oficial é gerado por CNPJ; o consolidado é só consulta. Dados pessoais dos titulares (CPF, telefone, e-mail) **não** ficam no código — preencha pela tela Empresas.
 - **Nº de comanda:** único por dia + turno + plataforma (a comanda 12 pode existir no MultiPedidos, no 99 e no iFood no mesmo turno).
 - **Compras com várias formas:** a compra pode ser paga em Pix + dinheiro, dinheiro + cartão etc. A despesa no fechamento de caixa é só a parte em dinheiro. Também vale ao quitar uma conta a pagar.

@@ -51,6 +51,17 @@ export interface Entregador {
   telefone: string | null
   pix: string | null
   ativo: boolean
+  data_inicio: string
+  data_inativacao: string | null
+  motivo_inativacao: string | null
+}
+
+export interface PeriodoEntregador {
+  id: number
+  entregador_id: number
+  inicio: string
+  fim: string | null
+  motivo: string | null
 }
 
 export interface Comanda {
