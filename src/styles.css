@@ -609,3 +609,46 @@ select.entrada { width: auto; padding-right: 28px; }
   .dre-manuais .tabela:last-of-type { break-after: avoid; }
   .dre-manuais .tabela tr:last-child { break-after: avoid; }
 }
+
+/* ---------- Equipe: remuneração e acertos ---------- */
+.tabela-quebra td { white-space: normal; vertical-align: top; }
+.tabela-quebra td.n { white-space: nowrap; }
+.remuneracao { border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px 12px; margin: 12px 0; display: grid; gap: 8px; }
+.remuneracao legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
+.remun-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 38px; }
+.remun-linha .check { min-width: 140px; }
+.remun-linha .entrada-valor { width: 150px; }
+.remun-linha select { width: auto; max-width: 100%; }
+.dias-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.dias-grade .dia { font: inherit; display: grid; gap: 1px; justify-items: center; padding: 5px 2px; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: var(--texto-2); cursor: pointer; }
+.dias-grade .dia span { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+.dias-grade .dia strong { font-size: 13px; font-weight: 600; }
+.dias-grade .dia.on { background: var(--marca-suave); border-color: var(--marca); color: var(--texto); }
+.dias-grade .dia.fixo { cursor: default; border-style: dashed; }
+.ajuste-linha { display: grid; grid-template-columns: 140px minmax(0, 1fr) 140px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.resumo-acerto { margin: 14px 0; border: 1px solid var(--linha); border-radius: 8px; }
+@media (max-width: 760px) {
+  .ajuste-linha { grid-template-columns: 1fr 1fr; }
+  .ajuste-linha .entrada:not(select) { grid-column: span 2; }
+  .tabela-quebra th, .tabela-quebra td { padding: 6px; font-size: 13px; }
+}
+@media (max-width: 760px) {
+  /* nada de rolagem lateral: abas, topo do cartão e período quebram linha */
+  .abas { flex-wrap: wrap; overflow-x: visible; }
+  .cartao-topo { flex-wrap: wrap; }
+  .cartao-acoes { flex-wrap: wrap; }
+  .periodo-atalhos { flex-wrap: wrap; }
+  .periodo-datas { flex-wrap: wrap; }
+  .periodo-datas .entrada { flex: 1 1 130px; min-width: 0; }
+  /* tabelas da equipe viram blocos empilhados */
+  .tabela-quebra thead { display: none; }
+  .tabela-quebra tbody tr, .tabela-quebra tfoot tr { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 12px; border-bottom: 1px solid var(--linha); }
+  .tabela-quebra tbody tr:last-child { border-bottom: 0; }
+  .tabela-quebra td, .tabela-quebra td.n { display: block; border: 0; padding: 0 !important; flex: 1 1 40%; text-align: left; white-space: normal; }
+  .tabela-quebra td:first-child { flex-basis: 100%; }
+  .tabela-quebra td:empty { display: none; }
+  .tabela-quebra td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-2); }
+  .resumo-acerto tbody tr, .resumo-acerto tfoot tr { flex-wrap: nowrap; justify-content: space-between; }
+  .resumo-acerto td { flex: 0 1 auto !important; }
+  .resumo-acerto td.n { text-align: right; }
+}

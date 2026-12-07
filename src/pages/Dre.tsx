@@ -20,7 +20,7 @@ interface DadosDre {
   }
   compras: { grupo: 'cmv' | 'embalagens' | 'operacionais'; categoria: string; valor: number; insumo?: boolean }[]
   ajuste_compras: number
-  caixa: { entregadores: number; despesas_caixa: number }
+  caixa: { entregadores: number; despesas_caixa: number; staff?: number }
   manuais: Partial<Record<GrupoManual, { valor: number; itens: { id: number; descricao: string; valor: number; empresa?: string }[] }>>
   pendencias: {
     mes_em_andamento: boolean; dias_abertos: string[]; nao_conferidas: number; pendentes: number
@@ -62,7 +62,7 @@ function montar(d: DadosDre) {
   const embalagens = soma(porGrupo('embalagens'))
   const lucroBruto = liquida - cmv - embalagens
   const operacionaisCompras = porGrupo('operacionais')
-  const despesasOp = soma(operacionaisCompras) + n(d.caixa.despesas_caixa) + manual('pessoal') + manual('ocupacao') + manual('administrativas') + manual('outras')
+  const despesasOp = soma(operacionaisCompras) + n(d.caixa.despesas_caixa) + n(d.caixa.staff) + manual('pessoal') + manual('ocupacao') + manual('administrativas') + manual('outras')
   const variaveis = n(d.caixa.entregadores)
   const operacional = lucroBruto - variaveis - despesasOp
   const financeiras = manual('financeiras')
@@ -95,7 +95,8 @@ function montar(d: DadosDre) {
     { tipo: 'grupo', rotulo: '(−) Despesas operacionais', valor: -despesasOp },
     ...operacionaisCompras.map((c): Linha => ({ tipo: 'conta', rotulo: `Compras · ${c.categoria}`, valor: -n(c.valor), nivel: 2 })),
     { tipo: 'conta', rotulo: 'Despesas pagas no caixa', valor: -n(d.caixa.despesas_caixa) },
-    { tipo: 'conta', rotulo: 'Pessoal', valor: -manual('pessoal') },
+    { tipo: 'conta', rotulo: 'Pessoal — acertos do staff', valor: -n(d.caixa.staff), opcional: true },
+    { tipo: 'conta', rotulo: 'Pessoal — lançamentos manuais', valor: -manual('pessoal') },
     { tipo: 'conta', rotulo: 'Ocupação', valor: -manual('ocupacao') },
     { tipo: 'conta', rotulo: 'Administrativas', valor: -manual('administrativas') },
     { tipo: 'conta', rotulo: 'Outras despesas', valor: -manual('outras') },

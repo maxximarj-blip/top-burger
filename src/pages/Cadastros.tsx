@@ -1,24 +1,26 @@
 import { useState } from 'react'
 import { Alerta, Botao, Cabecalho, Campo, Cartao, Entrada, Modal, Selecao, Selo, useAvisos } from '../components/ui'
 import { useCadastros } from '../lib/cadastros'
-import { dataBR, hoje, pct, somarDias } from '../lib/format'
+import { AbaEquipe } from '../components/Equipe'
+import { dataBR, hoje, pct } from '../lib/format'
 import { mensagemErro, supabase } from '../lib/supabase'
-import type { Canal, Entregador, FormaPagamento, Maquina, PeriodoEntregador } from '../lib/types'
+import type { Canal, FormaPagamento, Maquina } from '../lib/types'
 
-type Aba = 'canais' | 'formas' | 'maquinas' | 'entregadores'
+type Aba = 'canais' | 'formas' | 'maquinas' | 'entregadores' | 'staff'
 
 export function Cadastros() {
   const [aba, setAba] = useState<Aba>('maquinas')
   return (
     <div className="pagina">
-      <Cabecalho titulo="Configurações" subtitulo="Máquinas e taxas, entregadores, canais e formas de pagamento" />
+      <Cabecalho titulo="Configurações" subtitulo="Máquinas e taxas, entregadores, staff, canais e formas de pagamento" />
       <div className="abas">
-        {([['maquinas', 'Máquinas e taxas'], ['entregadores', 'Entregadores'], ['canais', 'Canais'], ['formas', 'Formas de pagamento']] as [Aba, string][]).map(([v, r]) => (
+        {([['maquinas', 'Máquinas e taxas'], ['entregadores', 'Entregadores'], ['staff', 'Staff'], ['canais', 'Canais'], ['formas', 'Formas de pagamento']] as [Aba, string][]).map(([v, r]) => (
           <button key={v} className={aba === v ? 'ativo' : ''} onClick={() => setAba(v)}>{r}</button>
         ))}
       </div>
       {aba === 'maquinas' && <Maquinas />}
-      {aba === 'entregadores' && <ListaEntregadores />}
+      {aba === 'entregadores' && <AbaEquipe tipo="entregador" />}
+      {aba === 'staff' && <AbaEquipe tipo="staff" />}
       {aba === 'canais' && <Canais />}
       {aba === 'formas' && <Formas />}
     </div>
@@ -137,139 +139,6 @@ function NovaTaxa({ maquina, formas, aoFechar }: { maquina: Maquina; formas: For
         <Campo rotulo="Vale a partir de"><Entrada type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></Campo>
       </div>
     </Modal>
-  )
-}
-
-// ---------------- Entregadores ----------------
-function ListaEntregadores() {
-  const { entregadores } = useCadastros()
-  const salvar = useSalvar()
-  const [edit, setEdit] = useState<Partial<Entregador> | null>(null)
-  const [situacao, setSituacao] = useState<{ e: Entregador; data: string; motivo: string } | null>(null)
-  const [historico, setHistorico] = useState<PeriodoEntregador[]>([])
-  const [verInativos, setVerInativos] = useState(true)
-
-  const lista = [...entregadores]
-    .filter((e) => verInativos || e.ativo)
-    .sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome))
-  const inativos = entregadores.filter((e) => !e.ativo).length
-
-  const abrir = async (e: Partial<Entregador>) => {
-    setEdit(e)
-    setHistorico([])
-    if (e.id) {
-      const { data } = await supabase.from('entregador_periodos').select('*').eq('entregador_id', e.id).order('inicio', { ascending: false })
-      setHistorico((data as PeriodoEntregador[]) ?? [])
-    }
-  }
-
-  const confirmarSituacao = async () => {
-    if (!situacao) return
-    const { e, data, motivo } = situacao
-    const op = e.ativo
-      ? supabase.from('entregadores').update({ ativo: false, data_inativacao: data, motivo_inativacao: motivo.trim() || null }).eq('id', e.id)
-      : supabase.from('entregadores').update({ ativo: true, data_inicio: data }).eq('id', e.id)
-    if (await salvar(op, e.ativo ? `${e.nome} inativado em ${dataBR(data)}.` : `${e.nome} reativado em ${dataBR(data)}.`)) setSituacao(null)
-  }
-
-  return (
-    <Cartao className="sem-padding" titulo="Entregadores"
-      acoes={
-        <>
-          {inativos > 0 && (
-            <label className="check">
-              <input type="checkbox" checked={verInativos} onChange={(ev) => setVerInativos(ev.target.checked)} /> Mostrar inativos ({inativos})
-            </label>
-          )}
-          <Botao variante="primario" onClick={() => abrir({ nome: '', ativo: true, data_inicio: hoje() })}>+ Entregador</Botao>
-        </>
-      }>
-      <table className="tabela">
-        <thead><tr><th>Nome</th><th>Telefone</th><th>Chave Pix</th><th>Início</th><th>Inativação</th><th>Situação</th><th /></tr></thead>
-        <tbody>
-          {lista.map((e) => (
-            <tr key={e.id} className={e.ativo ? '' : 'inativa'}>
-              <td className="forte">{e.nome}</td><td>{e.telefone || '—'}</td><td>{e.pix || '—'}</td>
-              <td>{dataBR(e.data_inicio)}</td>
-              <td>{e.data_inativacao ? <>{dataBR(e.data_inativacao)}{e.motivo_inativacao && <small className="sub">{e.motivo_inativacao}</small>}</> : '—'}</td>
-              <td>
-                <Ativo ativo={e.ativo} aoMudar={() => setSituacao({ e, data: e.ativo || !e.data_inativacao ? hoje() : [hoje(), somarDias(e.data_inativacao, 1)].sort()[1], motivo: '' })} />
-              </td>
-              <td className="n"><button className="link" onClick={() => abrir(e)}>editar</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {situacao && (
-        <Modal aberto aoFechar={() => setSituacao(null)} titulo={situacao.e.ativo ? `Inativar ${situacao.e.nome}` : `Reativar ${situacao.e.nome}`}
-          rodape={<><Botao variante="fantasma" onClick={() => setSituacao(null)}>Cancelar</Botao>
-            <Botao variante={situacao.e.ativo ? 'perigo' : 'primario'} disabled={!situacao.data} onClick={confirmarSituacao}>{situacao.e.ativo ? 'Inativar' : 'Reativar'}</Botao></>}>
-          {situacao.e.ativo ? (
-            <>
-              <p>A partir do dia seguinte à inativação, {situacao.e.nome} não aparece mais para novas comandas e o sistema bloqueia entregas com ele. O histórico e os acertos continuam.</p>
-              <div className="grade-2">
-                <Campo rotulo="Data da inativação" dica={`Início: ${dataBR(situacao.e.data_inicio)}`}>
-                  <Entrada type="date" value={situacao.data} min={situacao.e.data_inicio} onChange={(ev) => setSituacao({ ...situacao, data: ev.target.value })} aria-label="Data da inativação" />
-                </Campo>
-                <Campo rotulo="Motivo" dica="Opcional">
-                  <Entrada value={situacao.motivo} onChange={(ev) => setSituacao({ ...situacao, motivo: ev.target.value })} placeholder="Ex.: pediu desligamento" aria-label="Motivo" />
-                </Campo>
-              </div>
-            </>
-          ) : (
-            <>
-              <p>{situacao.e.nome} está inativo desde {dataBR(situacao.e.data_inativacao)}. Ao reativar, começa um novo período e o anterior fica no histórico.</p>
-              <Campo rotulo="Data de volta (novo início)">
-                <Entrada type="date" value={situacao.data} onChange={(ev) => setSituacao({ ...situacao, data: ev.target.value })} aria-label="Data de volta" />
-              </Campo>
-            </>
-          )}
-        </Modal>
-      )}
-
-      {edit && (
-        <Modal aberto aoFechar={() => setEdit(null)} titulo={edit.id ? 'Editar entregador' : 'Novo entregador'}
-          rodape={<Botao variante="primario" disabled={!edit.nome?.trim() || !edit.data_inicio} onClick={async () => {
-            const d: Record<string, unknown> = { nome: edit.nome!.trim(), telefone: edit.telefone || null, pix: edit.pix || null, data_inicio: edit.data_inicio }
-            if (edit.id && !edit.ativo) { d.data_inativacao = edit.data_inativacao; d.motivo_inativacao = edit.motivo_inativacao || null }
-            const op = edit.id ? supabase.from('entregadores').update(d).eq('id', edit.id) : supabase.from('entregadores').insert(d)
-            if (await salvar(op)) setEdit(null)
-          }}>Salvar</Botao>}>
-          <Campo rotulo="Nome"><Entrada value={edit.nome ?? ''} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} aria-label="Nome" /></Campo>
-          <div className="grade-2">
-            <Campo rotulo="Telefone"><Entrada value={edit.telefone ?? ''} onChange={(e) => setEdit({ ...edit, telefone: e.target.value })} /></Campo>
-            <Campo rotulo="Chave Pix"><Entrada value={edit.pix ?? ''} onChange={(e) => setEdit({ ...edit, pix: e.target.value })} /></Campo>
-          </div>
-          <div className="grade-2">
-            <Campo rotulo={edit.id && historico.length > 1 ? 'Início do período atual' : 'Data de início'}>
-              <Entrada type="date" value={edit.data_inicio ?? ''} onChange={(e) => setEdit({ ...edit, data_inicio: e.target.value })} aria-label="Data de início" />
-            </Campo>
-            {edit.id && !edit.ativo && (
-              <Campo rotulo="Data da inativação">
-                <Entrada type="date" value={edit.data_inativacao ?? ''} min={edit.data_inicio} onChange={(e) => setEdit({ ...edit, data_inativacao: e.target.value })} aria-label="Data da inativação" />
-              </Campo>
-            )}
-          </div>
-          {edit.id && !edit.ativo && (
-            <Campo rotulo="Motivo da inativação"><Entrada value={edit.motivo_inativacao ?? ''} onChange={(e) => setEdit({ ...edit, motivo_inativacao: e.target.value })} /></Campo>
-          )}
-          {historico.length > 0 && (
-            <>
-              <h3 className="sub-titulo">Histórico de períodos</h3>
-              <table className="tabela">
-                <thead><tr><th>Início</th><th>Fim</th><th>Motivo</th></tr></thead>
-                <tbody>
-                  {historico.map((p) => (
-                    <tr key={p.id}><td>{dataBR(p.inicio)}</td><td>{p.fim ? dataBR(p.fim) : <Selo tom="ok">em atividade</Selo>}</td><td>{p.motivo || '—'}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
-        </Modal>
-      )}
-    </Cartao>
   )
 }
 

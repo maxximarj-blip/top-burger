@@ -54,6 +54,53 @@ export interface Entregador {
   data_inicio: string
   data_inativacao: string | null
   motivo_inativacao: string | null
+  valor_diaria: number | null
+  salario_mensal: number | null
+  /** fixo = valor por entrega; taxa = repassa a taxa de entrega da comanda (só entregador) */
+  entrega_modo: 'fixo' | 'taxa' | null
+  valor_entrega: number | null
+}
+
+/** Staff (funcionários da loja) */
+export interface Funcionario extends Omit<Entregador, 'entrega_modo'> {
+  funcao: string | null
+  empresa_id: number
+  entrega_modo: 'fixo' | null
+  observacao: string | null
+}
+
+export type TipoEquipe = 'entregador' | 'staff'
+
+/** Resultado de pessoal_calcular */
+export interface CalculoPagamento {
+  tipo: TipoEquipe
+  id: number
+  nome: string
+  inicio: string
+  fim: string
+  regra: { valor_diaria: number | null; salario_mensal: number | null; entrega_modo: 'fixo' | 'taxa' | null; valor_entrega: number | null }
+  dias_ativos: number
+  dias: string[]
+  dias_marcados: string[]
+  dias_com_entrega: string[]
+  entregas: number
+  taxas_entrega: number
+  salario_meses: { mes: string; dias: number; dias_mes: number; valor: number }[]
+  valor_diarias: number
+  valor_salario: number
+  valor_entregas: number
+  bruto: number
+  pago_avulso: number
+  a_pagar: number
+}
+
+export interface ResumoPagamento {
+  id: number
+  nome: string
+  ativo: boolean
+  pago_ate: string | null
+  pagos: { id: number; inicio: string; fim: string; total: number; data_pagamento: string; forma: string }[]
+  aberto: CalculoPagamento | null
 }
 
 export interface PeriodoEntregador {

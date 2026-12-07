@@ -23,7 +23,7 @@ Sistema web para controle de vendas e fechamento de caixa da hamburgueria — su
 | **Fornecedores** | Contatos, CNPJ, Pix, prazo de pagamento, dias de entrega |
 | **Compras** | Lançamento com itens (insumos entram no estoque e atualizam o custo), contas a pagar com vencimentos, relatório do mês para imprimir/PDF e CSV |
 | **Importar nota** | Lê o **XML** da NF-e/NFC-e (grátis, exato) ou a **foto/PDF** da nota (IA), reconhece o fornecedor pelo CNPJ, liga os itens aos insumos com conversão de unidade (CX 12 → 12 un) e **aprende** para as próximas notas |
-| **Configurações** | Canais, formas, máquinas com **taxas versionadas por data**, entregadores |
+| **Configurações** | Canais, formas, máquinas com **taxas versionadas por data**, entregadores e staff (cadastro + cálculo de pagamento) |
 | **Usuários** | Criar usuário, perfil (admin/gerente/caixa), desativar, redefinir senha |
 | **Auditoria** | Tudo que foi criado/alterado/excluído, por quem, com antes × depois |
 
@@ -61,6 +61,7 @@ As regras ficam **no banco** (Row Level Security + gatilhos), não só na tela �
   10. `supabase/migrations/20261109000000_empresas_repasses.sql` (empresas/CNPJs, repasses da franquia, nº de comanda por plataforma, compra paga com mais de uma forma)
   11. `supabase/migrations/20261112000000_dre_insumos_custo.sql` (DRE: insumos cadastrados entram como custo/CMV)
   12. `supabase/migrations/20261130000000_entregadores_periodos.sql` (entregadores: data de início, inativação com motivo e histórico de períodos)
+  13. `supabase/migrations/20261204000000_staff_pagamentos.sql` (Staff e cálculo de pagamento por diária / salário / entrega para staff e entregadores)
 3. **Authentication → Sign In / Providers → Email**: **desligue "Allow new users to sign up"**.
    Assim só o admin cria contas. (Pode deixar "Confirm email" ligado.)
 
@@ -120,6 +121,7 @@ npm run dev
 
 ## Regras de negócio importantes
 - **Entregadores:** cada um tem data de início e, ao inativar, data e motivo da saída. Quem volta abre um novo período; todos ficam no histórico (Configurações → Entregadores → editar). A comanda só aceita o entregador em data dentro de um período em que ele estava ativo.
+- **Staff e pagamento da equipe:** Configurações → Staff (funcionários) e Configurações → Entregadores ficam separados, com a mesma regra de pagamento. Cada pessoa pode receber **diária** (por dia trabalhado), **salário mensal** (mês inteiro ativo = salário cheio; mês parcial = salário ÷ 30 × dias ativos) e/ou **por entrega** (valor fixo; para entregador também dá para repassar a taxa de entrega da comanda, que é o padrão de quem já existia). Dias trabalhados: entregador = dias com entrega + dias marcados no acerto; staff = dias marcados no acerto. O **acerto** recalcula no banco, aceita ajustes (bônus, vale, desconto), não deixa pagar o mesmo período duas vezes e, em dinheiro, lança a saída no caixa do dia. No DRE, acertos de entregadores entram em "Repasse a entregadores" e os do staff em "Pessoal", no mês em que o período acertado termina.
 - **Vários CNPJs:** toda receita e despesa pertence a uma empresa. Comandas e caixa são da loja com comandas (Top Burguer). Compras, despesas do caixa, despesas manuais do DRE e repasses escolhem o CNPJ; na leitura de nota XML o CNPJ vem do destinatário. O DRE oficial é gerado por CNPJ; o consolidado é só consulta. Dados pessoais dos titulares (CPF, telefone, e-mail) **não** ficam no código — preencha pela tela Empresas.
 - **Nº de comanda:** único por dia + turno + plataforma (a comanda 12 pode existir no MultiPedidos, no 99 e no iFood no mesmo turno).
 - **Compras com várias formas:** a compra pode ser paga em Pix + dinheiro, dinheiro + cartão etc. A despesa no fechamento de caixa é só a parte em dinheiro. Também vale ao quitar uma conta a pagar.
