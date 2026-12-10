@@ -22,6 +22,7 @@ const I = {
   repasse: <path d="M3 12h13M12 7l5 5-5 5M21 4v16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   empresa: <path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />,
   dre: <path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6M20 16v-9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />,
+  integracao: <path d="M6 3v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm12-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 0c0 6-6 4-12 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   historico: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
 }
 
@@ -39,6 +40,7 @@ const MENU: { para: string; rotulo: string; icone: ReactNode; papeis: Papel[]; s
   { para: '/repasses', rotulo: 'Repasses', icone: I.repasse, papeis: ['admin', 'gerente'] },
   { para: '/dre', rotulo: 'DRE', icone: I.dre, papeis: ['admin'] },
   { para: '/cadastros', rotulo: 'Configurações', icone: I.config, papeis: ['admin', 'gerente'], secao: 'Sistema' },
+  { para: '/integracoes', rotulo: 'Integrações', icone: I.integracao, papeis: ['admin', 'gerente'] },
   { para: '/empresas', rotulo: 'Empresas (CNPJ)', icone: I.empresa, papeis: ['admin'] },
   { para: '/usuarios', rotulo: 'Usuários', icone: I.usuarios, papeis: ['admin'] },
   { para: '/auditoria', rotulo: 'Auditoria', icone: I.historico, papeis: ['admin'] },

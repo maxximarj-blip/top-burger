@@ -355,3 +355,60 @@ export interface NotaMapeamento {
   fator: number
   usos: number
 }
+
+// ---------------- Integrações ----------------
+export interface Integracao {
+  id: string
+  nome: string
+  ativo: boolean
+  empresa_id: number
+  config: { canais?: Record<string, number | null> }
+  ultimo_evento_em: string | null
+  criado_em: string
+}
+
+export type SituacaoConciliacao = 'pendente' | 'conciliado' | 'divergente' | 'cancelado' | 'ignorado'
+
+export interface PedidoExterno {
+  id: number
+  integracao_id: string
+  id_externo: string
+  numero: string | null
+  data: string
+  criado_origem: string | null
+  status: string | null
+  cancelado: boolean
+  origem: string | null
+  modalidade: string | null
+  cliente_nome: string | null
+  cliente_telefone: string | null
+  subtotal: number | null
+  taxa_entrega: number | null
+  desconto: number | null
+  total: number | null
+  forma_pagamento: string | null
+  pagamentos: unknown
+  itens: unknown
+  nfce: { chave?: string; numero?: string; serie?: string; valor?: number; status?: string; url?: string } | null
+  teste: boolean
+  dados: unknown
+  comanda_id: number | null
+  conciliacao: SituacaoConciliacao
+  conciliacao_regra: 'codigo' | 'numero' | 'valor' | 'manual' | null
+  conciliacao_motivo: string | null
+  conciliacao_manual: boolean
+  diferenca: number | null
+  recebido_em: string
+}
+
+export interface IntegracaoEvento {
+  id: number
+  integracao_id: string
+  evento: 'pedido' | 'nfce' | 'status' | 'desconhecido'
+  recebido_em: string
+  payload: unknown
+  cabecalhos: Record<string, string> | null
+  status: 'pendente' | 'processado' | 'ignorado' | 'erro'
+  erro: string | null
+  pedido_id: number | null
+}

@@ -16,6 +16,7 @@ import { Entregadores } from './pages/Entregadores'
 import { Fechamento } from './pages/Fechamento'
 import { Login, RedefinirSenha } from './pages/Login'
 import { Painel } from './pages/Painel'
+import { Integracoes } from './pages/Integracoes'
 import { Dre } from './pages/Dre'
 import { Empresas } from './pages/Empresas'
 import { Repasses } from './pages/Repasses'
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="cadastros" element={<Restrito papeis={['admin', 'gerente']}><Cadastros /></Restrito>} />
             <Route path="dre" element={<Restrito papeis={['admin']}><Dre /></Restrito>} />
             <Route path="repasses" element={<Restrito papeis={['admin', 'gerente']}><Repasses /></Restrito>} />
+            <Route path="integracoes" element={<Restrito papeis={['admin', 'gerente']}><Integracoes /></Restrito>} />
             <Route path="empresas" element={<Restrito papeis={['admin']}><Empresas /></Restrito>} />
             <Route path="usuarios" element={<Restrito papeis={['admin']}><Usuarios /></Restrito>} />
             <Route path="auditoria" element={<Restrito papeis={['admin']}><Auditoria /></Restrito>} />

@@ -62,6 +62,7 @@ As regras ficam **no banco** (Row Level Security + gatilhos), não só na tela �
   11. `supabase/migrations/20261112000000_dre_insumos_custo.sql` (DRE: insumos cadastrados entram como custo/CMV)
   12. `supabase/migrations/20261130000000_entregadores_periodos.sql` (entregadores: data de início, inativação com motivo e histórico de períodos)
   13. `supabase/migrations/20261204000000_staff_pagamentos.sql` (Staff e cálculo de pagamento por diária / salário / entrega para staff e entregadores)
+  14. `supabase/migrations/20261210000000_integracoes_multipedidos.sql` (Sistema → Integrações: webhook do Multipedidos e conciliação pedido × comanda)
 3. **Authentication → Sign In / Providers → Email**: **desligue "Allow new users to sign up"**.
    Assim só o admin cria contas. (Pode deixar "Confirm email" ligado.)
 
@@ -149,3 +150,14 @@ src/pages/             telas
 src/lib/               conexão, login, cadastros, formatação
 .github/workflows/     deploy no GitHub Pages
 ```
+
+## Integração Multipedidos (webhook)
+
+1. Rode a migration `20261210000000_integracoes_multipedidos.sql`.
+2. Publique a Edge Function `supabase/functions/multipedidos-webhook` com **Verify JWT desligado** (o Multipedidos não manda login):
+   - pelo painel: Edge Functions → Deploy a new function → nome `multipedidos-webhook` → cole o `index.ts` → desligue "Verify JWT";
+   - ou pela linha de comando: `supabase functions deploy multipedidos-webhook --no-verify-jwt`.
+3. No sistema, em **Sistema → Integrações**, clique em **Testar conexão**, copie os 3 endereços (Pedidos, NFC-e, Status de pedido) e cole cada um no Multipedidos em Integrações → Webhook → Adicionar destino.
+4. Clique em **Ativar integração**.
+
+Como funciona: cada envio é gravado cru no "Registro de envios" e lido em seguida; o pedido é ligado à comanda pelo código externo, pelo número da comanda ou pelo valor (nessa ordem), no canal configurado para a origem do pedido. Se a comanda for lançada depois, a conciliação acontece sozinha. Como o Multipedidos não publica o formato do envio, a leitura é tolerante; se algum campo vier em outro nome, ajusta-se a leitura e usa-se **Reprocessar**, sem perder nenhum pedido. O endereço leva uma chave secreta: se vazar, use **Gerar novo endereço** e atualize no Multipedidos.

@@ -652,3 +652,31 @@ select.entrada { width: auto; padding-right: 28px; }
   .resumo-acerto td { flex: 0 1 auto !important; }
   .resumo-acerto td.n { text-align: right; }
 }
+
+/* ---------- Integrações ---------- */
+.integ-corpo { padding: 14px 18px; display: grid; gap: 12px; }
+.integ-status { margin: 0; color: var(--texto-2); }
+.integ-urls { display: grid; gap: 10px; }
+.integ-url { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; }
+.integ-url code { font-size: 12px; word-break: break-all; background: var(--fundo); border-radius: 6px; padding: 6px 8px; color: var(--texto); }
+.integ-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.integ-passos { border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; }
+.integ-passos summary { cursor: pointer; font-weight: 600; }
+.integ-passos ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.integ-canais { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; }
+.integ-ligar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.integ-ligar select { flex: 1; min-width: 0; }
+.kpis-filtro > button { font: inherit; text-align: left; background: none; border: 0; border-right: 1px solid var(--linha); cursor: pointer; flex: 1 1 120px; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; color: var(--texto); }
+.kpis-filtro > button:last-child { border-right: 0; }
+.kpis-filtro > button strong { font-family: var(--fonte-titulo); font-size: 20px; }
+.kpis-filtro > button.ativo { background: var(--marca-suave); box-shadow: inset 0 -3px 0 var(--marca); }
+.json-bruto { background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: 10px; font-size: 12px; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.detalhe-pedido > div { padding: 6px 0; }
+.quebra { word-break: break-all; }
+@media (max-width: 760px) {
+  .integ-url { grid-template-columns: 1fr; }
+  .integ-ligar { flex-wrap: wrap; }
+  .kpis-filtro > button { flex: 1 1 45%; border-bottom: 1px solid var(--linha); }
+}
+.cartao-acoes { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.integ-corpo > button { justify-self: start; }
