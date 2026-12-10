@@ -29,6 +29,7 @@ const I = {
 const MENU: { para: string; rotulo: string; icone: ReactNode; papeis: Papel[]; secao?: string }[] = [
   { para: '/', rotulo: 'Painel', icone: I.painel, papeis: ['admin', 'gerente', 'caixa'] },
   { para: '/comandas', rotulo: 'Comandas', icone: I.comandas, papeis: ['admin', 'gerente', 'caixa'] },
+  { para: '/pedidos-integrados', rotulo: 'Pedidos integrados', icone: I.integracao, papeis: ['admin', 'gerente'] },
   { para: '/caixa', rotulo: 'Fechamento de caixa', icone: I.caixa, papeis: ['admin', 'gerente', 'caixa'] },
   { para: '/produtos', rotulo: 'Produtos', icone: I.produto, papeis: ['admin', 'gerente', 'caixa'], secao: 'Cadastros' },
   { para: '/insumos', rotulo: 'Insumos', icone: I.insumo, papeis: ['admin', 'gerente'] },

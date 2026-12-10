@@ -385,6 +385,8 @@ export interface PedidoExterno {
   subtotal: number | null
   taxa_entrega: number | null
   desconto: number | null
+  taxa_servico: number | null
+  referencias: string[] | null
   total: number | null
   forma_pagamento: string | null
   pagamentos: unknown

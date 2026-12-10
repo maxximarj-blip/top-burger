@@ -17,6 +17,7 @@ import { Fechamento } from './pages/Fechamento'
 import { Login, RedefinirSenha } from './pages/Login'
 import { Painel } from './pages/Painel'
 import { Integracoes } from './pages/Integracoes'
+import { PedidosIntegrados } from './pages/PedidosIntegrados'
 import { Dre } from './pages/Dre'
 import { Empresas } from './pages/Empresas'
 import { Repasses } from './pages/Repasses'
@@ -56,6 +57,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Painel />} />
             <Route path="comandas" element={<Comandas />} />
+            <Route path="pedidos-integrados" element={<Restrito papeis={['admin', 'gerente']}><PedidosIntegrados /></Restrito>} />
             <Route path="caixa" element={<Fechamento />} />
             <Route path="produtos" element={<Produtos />} />
             <Route path="clientes" element={<Clientes />} />
