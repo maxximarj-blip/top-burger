@@ -63,13 +63,20 @@ export async function tratar(req: Request, rpc: Rpc): Promise<Response> {
   if (req.method === 'GET') return resposta(200, { ok: true, servico: 'Top Burguer — webhook Multipedidos' })
   if (req.method !== 'POST') return resposta(405, { ok: false, erro: 'Use POST' })
 
-  const token = url.searchParams.get('token') ?? req.headers.get('x-token') ?? ''
-  if (!token) return resposta(401, { ok: false, erro: 'Token ausente' })
   const evento = url.searchParams.get('evento') ?? req.headers.get('x-evento') ?? req.headers.get('x-event') ?? ''
 
   const texto = await req.text()
   if (texto.length > 2_000_000) return resposta(413, { ok: false, erro: 'Envio grande demais' })
   const payload = lerCorpo(texto, req.headers.get('content-type') ?? '')
+
+  // a chave pode vir na URL (?token=) ou no campo "Token de autenticação (access_token)" do Multipedidos,
+  // que pode chegar como ?access_token=, cabeçalho access_token / x-token / Authorization: Bearer, ou no corpo
+  const doCorpo = payload && typeof payload === 'object' ? (payload as Record<string, unknown>).access_token : undefined
+  const token = url.searchParams.get('token') || url.searchParams.get('access_token') || req.headers.get('x-token')
+    || req.headers.get('access_token') || req.headers.get('access-token')
+    || (req.headers.get('authorization') ?? '').replace(/^(Bearer|Token)\s+/i, '').trim()
+    || (typeof doCorpo === 'string' ? doCorpo : '')
+  if (!token) return resposta(401, { ok: false, erro: 'Token ausente' })
 
   const cabecalhos: Record<string, string> = {}
   for (const h of CABECALHOS_GUARDADOS) {
