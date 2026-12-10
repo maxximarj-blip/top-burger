@@ -64,6 +64,7 @@ As regras ficam **no banco** (Row Level Security + gatilhos), não só na tela �
   13. `supabase/migrations/20261204000000_staff_pagamentos.sql` (Staff e cálculo de pagamento por diária / salário / entrega para staff e entregadores)
   14. `supabase/migrations/20261210000000_integracoes_multipedidos.sql` (Sistema → Integrações: webhook do Multipedidos e conciliação pedido × comanda)
   15. `supabase/migrations/20261210100000_multipedidos_formato_real.sql` (leitura ajustada ao formato real do Multipedidos; depois rode Reprocessar na tela)
+  16. `supabase/migrations/20261210200000_multipedidos_status_completo.sql` (evento de status com o pedido completo; depois rode Reprocessar)
 3. **Authentication → Sign In / Providers → Email**: **desligue "Allow new users to sign up"**.
    Assim só o admin cria contas. (Pode deixar "Confirm email" ligado.)
 

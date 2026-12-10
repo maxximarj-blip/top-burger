@@ -26,7 +26,8 @@ const REGRA: Record<string, string> = { codigo: 'pelo código externo', numero: 
 const STATUS: Record<string, string> = {
   CREATED: 'Recebido', PLACED: 'Recebido', CONFIRMED: 'Confirmado', PREPARING: 'Em preparo', IN_PRODUCTION: 'Em preparo',
   READY: 'Pronto', READY_TO_PICKUP: 'Pronto para retirada', DISPATCHED: 'Saiu para entrega', DELIVERED: 'Entregue',
-  CONCLUDED: 'Concluído', FINISHED: 'Concluído', CANCELLED: 'Cancelado', CANCELED: 'Cancelado', REJECTED: 'Recusado',
+  CONCLUDED: 'Concluído', FINISHED: 'Concluído', OVER: 'Concluído', CLOSED: 'Concluído', COMPLETED: 'Concluído', PAID: 'Pago',
+  ACCEPTED: 'Aceito', SCHEDULED: 'Agendado', WAITING: 'Aguardando', ON_THE_WAY: 'Saiu para entrega', OUT_FOR_DELIVERY: 'Saiu para entrega', CANCELLED: 'Cancelado', CANCELED: 'Cancelado', REJECTED: 'Recusado',
 }
 const ORIGEM: Record<string, string> = { '99food': '99Food', ifood: 'iFood', keeta: 'Keeta', aiqfome: 'aiqfome' }
 const MODALIDADE: Record<string, string> = { delivery: 'Delivery', takeout: 'Retirada', pickup: 'Retirada', indoor: 'Mesa', dine_in: 'Mesa', counter: 'Balcão' }
