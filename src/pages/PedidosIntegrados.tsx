@@ -255,58 +255,105 @@ function DetalhePedido({ pedido: p, comandas, aoFechar, aoMudar }: { pedido: Ped
   const itens = Array.isArray(p.itens) ? (p.itens as Record<string, unknown>[]) : []
   const txt = (o: Record<string, unknown>, ks: string[]) => ks.map((k) => o[k]).find((v) => v != null && v !== '') as string | number | undefined
 
+  const dados = (p.dados && typeof p.dados === 'object' ? p.dados : {}) as Record<string, unknown>
+  const endereco = txt(dados, ['address', 'endereco', 'endereco_completo'])
+  const bairro = txt(dados, ['bairro', 'neighborhood'])
+  const referencia = txt(dados, ['address_ref', 'referencia', 'complemento'])
+  const valorItem = (it: Record<string, unknown>) => {
+    const v = txt(it, ['item_sub_total', 'total', 'valor_total', 'valor', 'preco', 'price'])
+    return v != null ? Number(String(v).replace(',', '.')) : null
+  }
+  const sit = SITUACAO[p.conciliacao]
+
   return (
     <Modal aberto largo aoFechar={aoFechar} titulo={`Pedido ${p.numero ? `#${p.numero}` : p.id_externo}`}
       rodape={<Botao variante="fantasma" onClick={aoFechar}>Fechar</Botao>}>
-      <div className="grade-3 detalhe-pedido">
-        <div><small className="tenue">ID no Multipedidos</small><div>{p.id_externo}</div></div>
-        <div><small className="tenue">Data e hora</small><div>{p.criado_origem ? dataHoraBR(p.criado_origem) : dataBR(p.data)}</div></div>
-        <div><small className="tenue">Status</small><div>{traduz(STATUS, p.status) || '—'}{p.cancelado && <> <Selo tom="erro">cancelado</Selo></>}</div></div>
-        <div><small className="tenue">Origem / modalidade</small><div>{[traduz(ORIGEM, p.origem), traduz(MODALIDADE, p.modalidade)].filter(Boolean).join(' · ') || '—'}{refCurta(p) && <small className="sub">Código na plataforma: {refCurta(p)}</small>}</div></div>
-        <div><small className="tenue">Cliente</small><div>{p.cliente_nome || '—'}{p.cliente_telefone && <small className="sub">{p.cliente_telefone}</small>}</div></div>
-        <div><small className="tenue">Pagamento</small><div>{p.forma_pagamento || '—'}</div></div>
-        <div><small className="tenue">Itens · entrega · serviço · desconto</small><div>{brl(p.subtotal)} · {brl(p.taxa_entrega)} · {brl(p.taxa_servico)} · {brl(p.desconto)}</div></div>
-        <div><small className="tenue">Total pago pelo cliente</small><div className="forte">{p.total != null ? brl(p.total) : '—'}</div></div>
-        <div><small className="tenue">NFC-e</small><div>{p.nfce?.numero ? `Nº ${p.nfce.numero}` : '—'}{p.nfce?.chave && <small className="sub quebra">{p.nfce.chave}</small>}</div></div>
-      </div>
+      <div className="ped-grade">
+        <section className="ped-bloco">
+          <h4>Pedido</h4>
+          <dl className="ped-campos">
+            <div><dt>ID no Multipedidos</dt><dd>{p.id_externo}</dd></div>
+            {refCurta(p) && <div><dt>Código na plataforma</dt><dd>{refCurta(p)}</dd></div>}
+            <div><dt>Data e hora</dt><dd>{p.criado_origem ? dataHoraBR(p.criado_origem) : dataBR(p.data)}</dd></div>
+            <div><dt>Status</dt><dd>{traduz(STATUS, p.status) || '—'}{p.cancelado && <> <Selo tom="erro">cancelado</Selo></>}</dd></div>
+            <div><dt>Origem</dt><dd>{traduz(ORIGEM, p.origem) || '—'}</dd></div>
+            <div><dt>Modalidade</dt><dd>{traduz(MODALIDADE, p.modalidade) || '—'}</dd></div>
+          </dl>
+        </section>
 
-      {itens.length > 0 && (
-        <>
-          <h3 className="sub-titulo">Itens</h3>
-          <table className="tabela tabela-mini tabela-quebra">
-            <tbody>
+        <section className="ped-bloco">
+          <h4>Cliente</h4>
+          <dl className="ped-campos ped-campos-1">
+            <div><dt>Nome</dt><dd>{p.cliente_nome || '—'}</dd></div>
+            <div><dt>Telefone</dt><dd>{p.cliente_telefone || '—'}</dd></div>
+            {endereco != null && <div><dt>Endereço</dt><dd>{String(endereco)}{referencia ? <small className="sub">Ref.: {String(referencia)}</small> : null}</dd></div>}
+            {endereco == null && bairro != null && <div><dt>Bairro</dt><dd>{String(bairro)}</dd></div>}
+          </dl>
+        </section>
+
+        <section className="ped-bloco">
+          <h4>Valores</h4>
+          <dl className="ped-extrato">
+            <div><dt>Itens</dt><dd>{brl(p.subtotal)}</dd></div>
+            <div><dt>Entrega</dt><dd>{brl(p.taxa_entrega)}</dd></div>
+            <div><dt>Taxa de serviço</dt><dd>{brl(p.taxa_servico)}</dd></div>
+            <div><dt>Desconto</dt><dd>{Number(p.desconto ?? 0) ? `− ${brl(p.desconto)}` : brl(0)}</dd></div>
+            <div className="ped-total"><dt>Total pago pelo cliente</dt><dd>{p.total != null ? brl(p.total) : '—'}</dd></div>
+          </dl>
+        </section>
+
+        <section className="ped-bloco">
+          <h4>Pagamento e nota</h4>
+          <dl className="ped-campos ped-campos-1">
+            <div><dt>Forma de pagamento</dt><dd>{p.forma_pagamento || '—'}</dd></div>
+            <div><dt>NFC-e</dt><dd>{p.nfce?.numero ? `Nº ${p.nfce.numero}${p.nfce.serie ? ` · série ${p.nfce.serie}` : ''}` : 'Não emitida (ou ainda não recebida)'}</dd></div>
+            {p.nfce?.chave && <div><dt>Chave de acesso</dt><dd className="quebra ped-chave">{p.nfce.chave}</dd></div>}
+          </dl>
+        </section>
+
+        {itens.length > 0 && (
+          <section className="ped-bloco ped-largo">
+            <h4>Itens <small className="tenue">({num(itens.length)})</small></h4>
+            <ul className="ped-itens">
               {itens.map((it, i) => (
-                <tr key={i}>
-                  <td>{txt(it, ['quantity', 'quantidade', 'qtd']) ?? 1}× {txt(it, ['menu_name', 'nome', 'name', 'descricao', 'produto', 'title']) ?? 'Item'}</td>
-                  <td className="n">{txt(it, ['item_sub_total', 'total', 'valor_total', 'valor', 'preco', 'price']) != null ? brl(Number(String(txt(it, ['item_sub_total', 'total', 'valor_total', 'valor', 'preco', 'price'])).replace(',', '.'))) : ''}</td>
-                </tr>
+                <li key={i}>
+                  <span className="ped-qtd">{txt(it, ['quantity', 'quantidade', 'qtd']) ?? 1}×</span>
+                  <span className="ped-item">{txt(it, ['menu_name', 'nome', 'name', 'descricao', 'produto', 'title']) ?? 'Item'}
+                    {txt(it, ['notes', 'observacao', 'obs']) ? <small className="sub">{String(txt(it, ['notes', 'observacao', 'obs']))}</small> : null}</span>
+                  <span className="ped-valor">{valorItem(it) != null ? brl(valorItem(it)) : ''}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </>
-      )}
+            </ul>
+          </section>
+        )}
 
-      <h3 className="sub-titulo">Conciliação</h3>
-      <p>
-        <Selo tom={SITUACAO[p.conciliacao].tom}>{SITUACAO[p.conciliacao].rotulo}</Selo>{' '}
-        {c ? <>Comanda nº {c.numero} de {dataBR(c.data)} ({cad.nomeCanal(c.canal_id)}, {brl(totalComanda(c))}){p.conciliacao_regra && <>, {REGRA[p.conciliacao_regra]}</>}.</> : 'Sem comanda ligada.'}
-        {p.conciliacao_motivo && <small className="sub">{p.conciliacao_motivo}</small>}
-      </p>
-      <div className="integ-ligar">
-        <Selecao value={escolha} onChange={(e) => setEscolha(e.target.value)} aria-label="Comanda para ligar">
-          <option value="">Escolha uma comanda para ligar…</option>
-          {opcoes.filter((o) => o.id !== p.comanda_id).map((o) => (
-            <option key={o.id} value={o.id}>{dataBR(o.data, true)} · nº {o.numero} · {cad.nomeCanal(o.canal_id)} · {brl(totalComanda(o))}{o.status === 'cancelado' ? ' · cancelada' : ''}</option>
-          ))}
-        </Selecao>
-        <Botao variante="primario" disabled={!escolha} onClick={() => rpc('pedido_externo_vincular', { p_pedido: p.id, p_comanda: Number(escolha) }, 'Pedido ligado à comanda.')}>Ligar</Botao>
-      </div>
-      <div className="integ-acoes">
-        {p.conciliacao_manual && p.conciliacao !== 'ignorado' && <Botao variante="fantasma" onClick={() => rpc('pedido_externo_vincular', { p_pedido: p.id, p_comanda: null }, 'Voltou para a conciliação automática.')}>Voltar ao automático</Botao>}
-        {p.conciliacao === 'ignorado'
-          ? <Botao variante="fantasma" onClick={() => rpc('pedido_externo_ignorar', { p_pedido: p.id, p_ignorar: false }, 'Pedido voltou a ser considerado.')}>Voltar a considerar</Botao>
-          : <Botao variante="fantasma" onClick={() => rpc('pedido_externo_ignorar', { p_pedido: p.id, p_ignorar: true, p_motivo: 'Ignorado à mão' }, 'Pedido ignorado na conciliação.')}>Ignorar na conciliação</Botao>}
-        <Botao variante="fantasma" onClick={() => setVerJson(!verJson)}>{verJson ? 'Esconder envio original' : 'Ver envio original'}</Botao>
+        <section className={`ped-bloco ped-largo ped-conc ped-conc-${p.conciliacao}`}>
+          <h4>Conciliação</h4>
+          <div className="ped-conc-topo">
+            <Selo tom={sit.tom}>{sit.rotulo}</Selo>
+            <div>
+              {c ? <>Comanda <strong>nº {c.numero}</strong> de {dataBR(c.data)} · {cad.nomeCanal(c.canal_id)} · {brl(totalComanda(c))}
+                {p.conciliacao_regra && <small className="sub">Ligado {REGRA[p.conciliacao_regra]?.replace(/^ligado /, '')}</small>}</> : 'Nenhuma comanda ligada.'}
+              {p.conciliacao_motivo && p.conciliacao !== 'conciliado' && <small className="sub">{p.conciliacao_motivo}</small>}
+            </div>
+          </div>
+          <div className="integ-ligar">
+            <Selecao value={escolha} onChange={(e) => setEscolha(e.target.value)} aria-label="Comanda para ligar">
+              <option value="">{c ? 'Trocar por outra comanda…' : 'Escolha uma comanda para ligar…'}</option>
+              {opcoes.filter((o) => o.id !== p.comanda_id).map((o) => (
+                <option key={o.id} value={o.id}>{dataBR(o.data, true)} · nº {o.numero} · {cad.nomeCanal(o.canal_id)} · {brl(totalComanda(o))}{o.status === 'cancelado' ? ' · cancelada' : ''}</option>
+              ))}
+            </Selecao>
+            <Botao variante="primario" disabled={!escolha} onClick={() => rpc('pedido_externo_vincular', { p_pedido: p.id, p_comanda: Number(escolha) }, 'Pedido ligado à comanda.')}>Ligar</Botao>
+          </div>
+          <div className="integ-acoes">
+            {p.conciliacao_manual && p.conciliacao !== 'ignorado' && <Botao variante="fantasma" onClick={() => rpc('pedido_externo_vincular', { p_pedido: p.id, p_comanda: null }, 'Voltou para a conciliação automática.')}>Voltar ao automático</Botao>}
+            {p.conciliacao === 'ignorado'
+              ? <Botao variante="fantasma" onClick={() => rpc('pedido_externo_ignorar', { p_pedido: p.id, p_ignorar: false }, 'Pedido voltou a ser considerado.')}>Voltar a considerar</Botao>
+              : <Botao variante="fantasma" onClick={() => rpc('pedido_externo_ignorar', { p_pedido: p.id, p_ignorar: true, p_motivo: 'Ignorado à mão' }, 'Pedido ignorado na conciliação.')}>Ignorar na conciliação</Botao>}
+            <Botao variante="fantasma" onClick={() => setVerJson(!verJson)}>{verJson ? 'Esconder envio original' : 'Ver envio original'}</Botao>
+          </div>
+        </section>
       </div>
       {verJson && <pre className="json-bruto">{JSON.stringify(p.dados, null, 2)}</pre>}
     </Modal>
