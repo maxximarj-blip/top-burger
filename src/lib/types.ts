@@ -395,6 +395,7 @@ export interface PedidoExterno {
   teste: boolean
   dados: unknown
   comanda_id: number | null
+  cliente_id: number | null
   conciliacao: SituacaoConciliacao
   conciliacao_regra: 'codigo' | 'numero' | 'valor' | 'manual' | null
   conciliacao_motivo: string | null

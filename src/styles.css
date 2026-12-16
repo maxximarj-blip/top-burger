@@ -720,3 +720,5 @@ select.entrada { width: auto; padding-right: 28px; }
   .integ-ligar select { flex: 1 1 100%; }
   .integ-ligar button { flex: 1 1 100%; }
 }
+
+.origem-cliente { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }

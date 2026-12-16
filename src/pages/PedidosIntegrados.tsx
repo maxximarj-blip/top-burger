@@ -284,7 +284,7 @@ function DetalhePedido({ pedido: p, comandas, aoFechar, aoMudar }: { pedido: Ped
         <section className="ped-bloco">
           <h4>Cliente</h4>
           <dl className="ped-campos ped-campos-1">
-            <div><dt>Nome</dt><dd>{p.cliente_nome || '—'}</dd></div>
+            <div><dt>Nome</dt><dd>{p.cliente_nome || '—'}{p.cliente_id ? <small className="sub"><Link to="/clientes">No cadastro de clientes</Link></small> : null}</dd></div>
             <div><dt>Telefone</dt><dd>{p.cliente_telefone || '—'}</dd></div>
             {endereco != null && <div><dt>Endereço</dt><dd>{String(endereco)}{referencia ? <small className="sub">Ref.: {String(referencia)}</small> : null}</dd></div>}
             {endereco == null && bairro != null && <div><dt>Bairro</dt><dd>{String(bairro)}</dd></div>}

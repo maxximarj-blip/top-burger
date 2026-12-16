@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CadastroGenerico, type CampoDef, type Registro } from '../components/CadastroGenerico'
 import { MapaClientes, MapaPonto, useLoja } from '../components/MapaClientes'
-import { Botao, Campo, Entrada, Kpi } from '../components/ui'
+import { Alerta, Botao, Campo, Carregando, Entrada, Kpi, Modal, Selo, useAvisos } from '../components/ui'
+import { useAuth } from '../lib/auth'
 import { brl, dataBR, hoje, num } from '../lib/format'
+import { mensagemErro, supabase } from '../lib/supabase'
 import { buscarCep, chaveEndereco, formatarCep, geocodificar, temEndereco, type Loja } from '../lib/geo'
 
 const BAIRROS_DICA = 'Ajuda a entender de onde vêm os pedidos'
@@ -89,9 +91,67 @@ function LocalizacaoCliente({ edit, mudar, loja }: { edit: Registro; mudar: (fn:
   )
 }
 
+/** Compara dois cadastros marcados como possível duplicado e junta (ou dispensa) */
+function JuntarClientes({ cliente, aoFechar, aoMudar }: { cliente: Registro; aoFechar: () => void; aoMudar: () => void }) {
+  const { avisar } = useAvisos()
+  const { pode } = useAuth()
+  const [par, setPar] = useState<Registro[] | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const gestor = pode('admin', 'gerente')
+
+  useEffect(() => {
+    supabase.from('clientes_resumo').select('*').in('id', [cliente.id, cliente.possivel_duplicado_de]).then(({ data, error }) => {
+      if (error) setErro(mensagemErro(error))
+      else setPar(((data as Registro[]) ?? []).sort((a) => (a.id === cliente.possivel_duplicado_de ? -1 : 1)))
+    })
+  }, [cliente.id, cliente.possivel_duplicado_de])
+
+  const rpc = async (fn: string, args: Record<string, unknown>, ok: string) => {
+    const { error } = await supabase.rpc(fn, args)
+    if (error) return avisar(mensagemErro(error), 'erro')
+    avisar(ok); aoMudar()
+  }
+
+  return (
+    <Modal aberto largo aoFechar={aoFechar} titulo="Possível cliente duplicado"
+      rodape={<>
+        <Botao variante="fantasma" onClick={aoFechar}>Fechar</Botao>
+        {gestor && <Botao variante="fantasma" onClick={() => rpc('clientes_nao_duplicado', { p_id: cliente.id }, 'Marcado como clientes diferentes.')}>Não é a mesma pessoa</Botao>}
+      </>}>
+      <p className="tenue">Mesmo nome e mesmo endereço. Se for a mesma pessoa, escolha qual cadastro fica: pedidos, comandas e dados que faltarem passam para ele.</p>
+      {erro && <Alerta tom="erro">{erro}</Alerta>}
+      {!par ? <Carregando /> : par.length < 2 ? <Alerta>O outro cadastro não existe mais.</Alerta> : (
+        <div className="ped-grade">
+          {par.map((c) => {
+            const outro = par.find((x) => x.id !== c.id)!
+            return (
+              <section key={String(c.id)} className="ped-bloco">
+                <h4>{c.id === cliente.id ? 'Cadastro novo' : 'Cadastro existente'}</h4>
+                <dl className="ped-campos ped-campos-1">
+                  <div><dt>Nome</dt><dd>{String(c.nome)}</dd></div>
+                  <div><dt>Telefone</dt><dd>{String(c.telefone ?? '—')}</dd></div>
+                  <div><dt>Endereço</dt><dd>{[c.endereco, c.bairro].filter(Boolean).join(' · ') || '—'}</dd></div>
+                  <div><dt>Origem</dt><dd>{String(c.origem ?? 'Cadastro manual')}</dd></div>
+                  <div><dt>Compras</dt><dd>{num(Number(c.pedidos ?? 0))} · {brl(Number(c.total_gasto ?? 0))}{c.ultima_compra ? ` · última em ${dataBR(String(c.ultima_compra))}` : ''}</dd></div>
+                </dl>
+                {gestor && <div className="integ-acoes" style={{ marginTop: 12 }}>
+                  <Botao variante="primario" onClick={() => rpc('clientes_juntar', { p_manter: c.id, p_remover: outro.id }, `Cadastros juntados em "${c.nome}".`)}>Manter este e juntar</Botao>
+                </div>}
+              </section>
+            )
+          })}
+        </div>
+      )}
+      {!gestor && <Alerta>Só gerente ou administrador junta cadastros.</Alerta>}
+    </Modal>
+  )
+}
+
 export function Clientes() {
   const mesAtual = hoje().slice(5, 7)
   const loja = useLoja()
+  const [duplicado, setDuplicado] = useState<Registro | null>(null)
+  const recarregarRef = useRef<() => void>(() => {})
 
   /** grava CEP/cidade/posição junto e busca a posição quando o endereço mudou */
   const antesDeSalvar = async (dados: Registro, edit: Registro): Promise<Registro> => {
@@ -119,6 +179,7 @@ export function Clientes() {
   }
 
   return (
+    <>
     <CadastroGenerico
       titulo="Clientes"
       subtitulo="Cadastro nominal — vincule o cliente na comanda para acompanhar quem compra e quanto"
@@ -131,13 +192,32 @@ export function Clientes() {
       nomeItem="Cliente"
       papeisEdicao={['admin', 'gerente', 'caixa']}
       novoPadrao={{ ativo: true }}
-      topoDados={(linhas, recarregar) => <MapaClientes linhas={linhas} recarregar={recarregar} />}
+      topoDados={(linhas, recarregar) => {
+        recarregarRef.current = recarregar
+        return <MapaClientes linhas={linhas} recarregar={recarregar} />
+      }}
       extraFormulario={(edit, mudar) => <LocalizacaoCliente edit={edit} mudar={mudar} loja={loja} />}
       antesDeSalvar={antesDeSalvar}
       colunasExtras={[
         {
+          rotulo: 'Origem',
+          valor: (l) => (
+            <span className="origem-cliente">
+              {l.origem ? String(l.origem).replace(/^Multipedidos · /, '') : 'Manual'}
+              {l.contato_restrito ? <span title="Cliente de marketplace: as plataformas proíbem usar os dados para marketing fora delas"> <Selo tom="neutro">sem marketing</Selo></span> : null}
+              {l.possivel_duplicado_de ? (
+                <button type="button" className="link" title={`Parece o mesmo cliente que ${String(l.duplicado_de_nome ?? '')}`}
+                  onClick={(e) => { e.stopPropagation(); setDuplicado(l) }}>
+                  <Selo tom="alerta">possível duplicado</Selo>
+                </button>
+              ) : null}
+            </span>
+          ),
+        },
+        {
           rotulo: 'WhatsApp',
           valor: (l) => {
+            if (l.contato_restrito) return ''
             const url = linkWhats(l.telefone)
             return url ? <a href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>abrir</a> : ''
           },
@@ -150,16 +230,20 @@ export function Clientes() {
         const compraram = ls.filter((l) => Number(l.pedidos) > 0)
         const total = compraram.reduce((s, l) => s + Number(l.total_gasto), 0)
         const aniversariantes = ls.filter((l) => String(l.data_nascimento ?? '').slice(5, 7) === mesAtual)
+        const duplicados = ls.filter((l) => l.possivel_duplicado_de)
         return (
           <div className="kpis">
             <Kpi destaque rotulo="Clientes ativos" valor={num(ls.length)} />
             <Kpi rotulo="Já compraram" valor={num(compraram.length)} detalhe={`${brl(total)} no total`} />
             <Kpi rotulo="Ticket médio por cliente" valor={brl(compraram.length ? total / compraram.length : 0)} />
             <Kpi rotulo="Aniversariantes do mês" valor={num(aniversariantes.length)} detalhe={aniversariantes.slice(0, 3).map((a) => String(a.nome).split(' ')[0]).join(', ') || '—'} />
+            {duplicados.length > 0 && <Kpi rotulo="Possíveis duplicados" valor={num(duplicados.length)} detalhe="Clique no aviso na lista para conferir" />}
           </div>
         )
       }}
     />
+    {duplicado && <JuntarClientes cliente={duplicado} aoFechar={() => setDuplicado(null)} aoMudar={() => { setDuplicado(null); recarregarRef.current() }} />}
+    </>
   )
 }
 

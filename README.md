@@ -65,6 +65,7 @@ As regras ficam **no banco** (Row Level Security + gatilhos), não só na tela �
   14. `supabase/migrations/20261210000000_integracoes_multipedidos.sql` (Sistema → Integrações: webhook do Multipedidos e conciliação pedido × comanda)
   15. `supabase/migrations/20261210100000_multipedidos_formato_real.sql` (leitura ajustada ao formato real do Multipedidos; depois rode Reprocessar na tela)
   16. `supabase/migrations/20261210200000_multipedidos_status_completo.sql` (evento de status com o pedido completo; depois rode Reprocessar)
+  17. `supabase/migrations/20261216000000_clientes_multipedidos.sql` (clientes criados automaticamente a partir dos pedidos, sem duplicar; depois rode Reprocessar)
 3. **Authentication → Sign In / Providers → Email**: **desligue "Allow new users to sign up"**.
    Assim só o admin cria contas. (Pode deixar "Confirm email" ligado.)
 
@@ -164,3 +165,7 @@ src/lib/               conexão, login, cadastros, formatação
 5. Os pedidos recebidos e a conciliação com as comandas ficam em **Comandas → Pedidos integrados** (admin e gerente), com busca, filtro por situação e exportação.
 
 Como funciona: cada envio é gravado cru no "Registro de envios" e lido em seguida; o pedido é ligado à comanda pelo código externo, pelo número da comanda ou pelo valor (nessa ordem), no canal configurado para a origem do pedido. Se a comanda for lançada depois, a conciliação acontece sozinha. Como o Multipedidos não publica o formato do envio, a leitura é tolerante; se algum campo vier em outro nome, ajusta-se a leitura e usa-se **Reprocessar**, sem perder nenhum pedido. O endereço leva uma chave secreta: se vazar, use **Gerar novo endereço** e atualize no Multipedidos.
+
+### Clientes a partir dos pedidos
+
+Cada pedido do Multipedidos acha ou cria o cliente: 1º pelo código do cliente no Multipedidos (`client_id`), 2º pelo celular real (nunca pelo número virtual do iFood/99), 3º nome + endereço iguais viram **possível duplicado** para conferir em Clientes (Juntar / Não é a mesma pessoa). O pedido só completa campos vazios; endereço editado à mão não é trocado. Endereço novo limpa a posição para o botão "Localizar" do mapa. Cliente de marketplace fica marcado "sem marketing". Pedido conciliado preenche o cliente na comanda.
