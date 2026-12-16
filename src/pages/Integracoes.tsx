@@ -205,12 +205,22 @@ function LogEventos({ versao, aoReprocessar }: { versao: number; aoReprocessar: 
   }, [limite, situacao])
   useEffect(() => { carregar() }, [carregar, versao])
 
+  const [progresso, setProgresso] = useState<string | null>(null)
   const reprocessar = async () => {
-    if (!(await confirmar({ titulo: 'Reprocessar envios', texto: <p>Lê de novo todos os envios recebidos e atualiza os pedidos. Os vínculos feitos à mão são mantidos.</p>, confirmar: 'Reprocessar' }))) return
-    const { data, error } = await supabase.rpc('integracao_reprocessar', { p_integracao: ID, p_desde: null })
-    if (error) return avisar(mensagemErro(error), 'erro')
-    const r = data as { processados: number; erros: number }
-    avisar(`${num(r.processados)} envio(s) lido(s)${r.erros ? `, ${num(r.erros)} com erro` : ''}.`)
+    if (!(await confirmar({ titulo: 'Reprocessar envios', texto: <p>Lê de novo todos os envios recebidos e atualiza os pedidos e os clientes. Os vínculos feitos à mão são mantidos. Pode levar alguns segundos.</p>, confirmar: 'Reprocessar' }))) return
+    let depois = 0, lidos = 0, erros = 0
+    setProgresso('Reprocessando…')
+    // em lotes de até ~4 s cada: o Supabase corta chamadas longas
+    for (;;) {
+      const { data, error } = await supabase.rpc('integracao_reprocessar_lote', { p_integracao: ID, p_depois_de: depois })
+      if (error) { setProgresso(null); return avisar(mensagemErro(error), 'erro') }
+      const r = data as { processados: number; erros: number; ultimo_id: number; restantes: number; total: number }
+      lidos += r.processados; erros += r.erros; depois = r.ultimo_id
+      setProgresso(`Reprocessando… ${num(lidos)} de ${num(r.total)}`)
+      if (r.restantes === 0 || r.processados + r.erros === 0) break
+    }
+    setProgresso(null)
+    avisar(`${num(lidos)} envio(s) lido(s)${erros ? `, ${num(erros)} com erro` : ''}.`)
     aoReprocessar()
   }
 
@@ -221,7 +231,7 @@ function LogEventos({ versao, aoReprocessar }: { versao: number; aoReprocessar: 
     <Cartao className="sem-padding" titulo="Registro de envios recebidos"
       acoes={<>
         <Opcoes nome="Filtrar envios" valor={situacao} aoMudar={setSituacao} opcoes={[{ valor: 'todos', rotulo: 'Todos' }, { valor: 'erro', rotulo: 'Com erro' }]} />
-        <Botao onClick={reprocessar}>Reprocessar</Botao>
+        <Botao onClick={reprocessar} disabled={!!progresso}>{progresso ?? 'Reprocessar'}</Botao>
       </>}>
       {eventos.length === 0 ? <Vazio>Nenhum envio {situacao === 'erro' ? 'com erro' : 'recebido ainda'}.</Vazio> : (
         <table className="tabela tabela-quebra">

@@ -123,10 +123,19 @@ function PedidosMultipedidos({ integ }: { integ: Integracao }) {
   const lista = listaCompleta.slice(0, limite)
   const soSistemaFiltrado = soSistema.filter((c) => !termo || [c.numero, c.codigo_externo, brl(totalComanda(c))].some((v) => v != null && String(v).toLowerCase().includes(termo)))
 
+  const [conciliando, setConciliando] = useState(false)
   const reconciliar = async () => {
-    const { data, error } = await supabase.rpc('pedidos_externos_reconciliar', { p_integracao: ID, p_inicio: periodo.inicio, p_fim: periodo.fim })
-    if (error) return avisar(mensagemErro(error), 'erro')
-    avisar(`${num(data as number)} pedido(s) conciliado(s) de novo.`)
+    setConciliando(true)
+    let depois = 0, total = 0
+    for (;;) {
+      const { data, error } = await supabase.rpc('pedidos_externos_reconciliar_lote', { p_integracao: ID, p_inicio: periodo.inicio, p_fim: periodo.fim, p_depois_de: depois })
+      if (error) { setConciliando(false); return avisar(mensagemErro(error), 'erro') }
+      const r = data as { conciliados: number; ultimo_id: number; restantes: number }
+      total += r.conciliados; depois = r.ultimo_id
+      if (r.restantes === 0 || r.conciliados === 0) break
+    }
+    setConciliando(false)
+    avisar(`${num(total)} pedido(s) conciliado(s) de novo.`)
     carregar()
   }
 
@@ -153,7 +162,7 @@ function PedidosMultipedidos({ integ }: { integ: Integracao }) {
     <Cartao className="sem-padding" titulo="Pedidos e conciliação"
       acoes={<>
         <Periodo valor={periodo} aoMudar={setPeriodo} />
-        <Botao onClick={reconciliar}>Conciliar de novo</Botao>
+        <Botao onClick={reconciliar} disabled={conciliando}>{conciliando ? 'Conciliando…' : 'Conciliar de novo'}</Botao>
         <Botao disabled={!doPeriodo.length && !soSistema.length} onClick={exportar}>Exportar CSV</Botao>
       </>}>
       <div className="integ-corpo">
