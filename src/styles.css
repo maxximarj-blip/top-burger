@@ -722,3 +722,41 @@ select.entrada { width: auto; padding-right: 28px; }
 }
 
 .origem-cliente { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+/* ---------- Ranking de produtos ---------- */
+.ranking-nota { margin: -4px 0 14px; }
+.ranking-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.ranking-grade > .cartao { margin-bottom: 0; }
+.ranking-grade + .cartao { margin-top: 16px; }
+.ranking-lista { list-style: none; margin: 0; padding: 4px 0; }
+.ranking-lista li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--linha); }
+.ranking-lista li:last-child { border-bottom: 0; }
+.ranking-pos { font-family: var(--fonte-titulo); font-size: 18px; color: var(--texto-2); text-align: center; }
+.ranking-podio .ranking-pos { color: var(--marca); font-size: 22px; }
+.ranking-p1 { background: var(--marca-suave); }
+.ranking-info { min-width: 0; display: grid; gap: 4px; }
+.ranking-nome { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.ranking-nome strong { overflow-wrap: anywhere; }
+.ranking-mov { font-size: 11px; font-weight: 600; color: var(--texto-2); }
+.ranking-mov.sobe { color: var(--alface); }
+.ranking-mov.desce { color: var(--ketchup); }
+.ranking-mov.novo { color: var(--marca); text-transform: uppercase; letter-spacing: 0.04em; }
+.ranking-barra { height: 8px; border-radius: 99px; background: var(--superficie-2); overflow: hidden; }
+.ranking-barra > span { display: block; height: 100%; border-radius: 99px; background: var(--marca); }
+.ranking-valor { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranking-turnos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ranking-mini { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.ranking-mini li { padding-left: 2px; }
+.ranking-mini li > span { display: inline; }
+.ranking-mini li { display: list-item; }
+.ranking-mini li strong { float: right; font-variant-numeric: tabular-nums; margin-left: 8px; }
+.ranking-origens { display: grid; gap: 12px; margin-bottom: 8px; }
+.ranking-origem { display: grid; gap: 4px; }
+.ranking-origem-topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ranking-origem-topo span { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 960px) {
+  .ranking-grade, .ranking-turnos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ranking-lista li { grid-template-columns: 30px minmax(0, 1fr) auto; padding: 10px 12px; gap: 8px; }
+}

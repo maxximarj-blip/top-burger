@@ -67,6 +67,7 @@ As regras ficam **no banco** (Row Level Security + gatilhos), não só na tela �
   16. `supabase/migrations/20261210200000_multipedidos_status_completo.sql` (evento de status com o pedido completo; depois rode Reprocessar)
   17. `supabase/migrations/20261216000000_clientes_multipedidos.sql` (clientes criados automaticamente a partir dos pedidos, sem duplicar; depois rode Reprocessar)
   18. `supabase/migrations/20261216100000_reprocessar_em_lotes.sql` (Reprocessar e Conciliar de novo em lotes, sem estourar o tempo do Supabase)
+  19. `supabase/migrations/20261216200000_ranking_produtos.sql` (Análises → Ranking de produtos, a partir dos itens dos pedidos do Multipedidos)
 3. **Authentication → Sign In / Providers → Email**: **desligue "Allow new users to sign up"**.
    Assim só o admin cria contas. (Pode deixar "Confirm email" ligado.)
 
